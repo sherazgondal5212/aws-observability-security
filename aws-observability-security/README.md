@@ -2,37 +2,43 @@
 
 Metrics, logs and threat detection for a containerised application on Amazon Linux 2023.
 
-**Status: written, not yet deployed or verified.**
+**Status: deployed and tested on AWS (us-east-1, January 2027), then torn down.**
+
+![Grafana dashboard](grafana-dashboard.png)
+
+## Tools
+AWS EC2, Docker Compose, Prometheus, Grafana, Loki, Grafana Alloy, Falco, CloudWatch
 
 ## Architecture
     app, node-exporter --> Prometheus ----------------> Grafana
     container logs (incl. Falco) --> Alloy --> Loki --> Grafana
-    EC2 + CloudWatch agent --> CloudWatch ------------> Grafana
-
-Loki is used instead of ELK to fit a small instance. Alloy ships the logs (Promtail is end of life).
+    EC2 + CloudWatch agent --> CloudWatch
 
 ## Deploy
-1. Push this folder to a GitHub repository.
-2. In CloudShell, clone it and run `MY_IP=x.x.x.x bash scripts/create-ec2.sh`.
-3. Connect with SSM, then: `sudo dnf install -y git`, clone the repo, `cd` into it.
-4. `sudo bash scripts/setup.sh`
-5. Open `http://<EC2-public-IP>:3000`, dashboard "Observability and Runtime Security".
+1. In AWS CloudShell, clone the repository and `cd aws-observability-security/aws-observability-security`.
+2. Run `MY_IP=<your public IP> bash scripts/create-ec2.sh`.
+3. Connect with SSM, install git, clone the repository and `cd` into the same folder.
+4. Run `sudo bash scripts/setup.sh`.
+5. Open `http://<EC2 public IP>:3000`.
 
 ## Test
 `sudo bash scripts/test.sh`
 
-## Evidence checklist
-- [ ] All containers up (`sudo docker compose ps`)
-- [ ] Dashboard shows requests, CPU and logs
-- [ ] Falco events visible (sensitive file read, package manager)
-- [ ] HighErrorRate firing (`curl -s localhost:9090/api/v1/alerts`)
-- [ ] CloudWatch shows CWAgent memory and disk metrics
-- [ ] Cleanup completed
+## Verified results
+- Request (200/500), CPU and Falco event panels showed data in Grafana
+- Falco detected a read of /etc/shadow and a pip run inside a container
+- Prometheus HighErrorRate alert fired at a 20% error rate
+- CloudWatch received memory and disk metrics
+- EC2 instance terminated and its volume removed after testing
 
-## Cleanup (stops billing)
-`bash scripts/cleanup.sh`
+## Issue solved
+Falco 0.41.3 crash-looped because the kernel verifier rejected its eBPF probe
+(signal_deliver). Upgrading to Falco 0.45.2 fixed it.
+
+## Cleanup
+In CloudShell: `bash scripts/cleanup.sh`
 
 ## Lab limitations
-Grafana is plain HTTP restricted to one IP. Falco runs privileged and Alloy reads the Docker socket.
-Containers can reach the instance role. Alerts have no notification channel yet.
+Grafana uses plain HTTP restricted to one IP. Falco runs privileged and Alloy reads the
+Docker socket. Containers can reach the instance role. Alerts have no notification channel.
 Production would need TLS, notifications, tighter IAM and high availability.
