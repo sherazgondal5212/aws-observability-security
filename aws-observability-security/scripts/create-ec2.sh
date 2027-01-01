@@ -19,7 +19,7 @@ aws ec2 authorize-security-group-ingress --group-id "$SG" --protocol tcp --port 
 
 ID=$(aws ec2 run-instances \
   --image-id resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
-  --instance-type t3.medium --security-group-ids "$SG" \
+  --instance-type c7i-flex.large --security-group-ids "$SG" \
   --iam-instance-profile Name=$NAME \
   --metadata-options HttpTokens=required,HttpPutResponseHopLimit=2 \
   --block-device-mappings 'DeviceName=/dev/xvda,Ebs={VolumeSize=20,VolumeType=gp3,Encrypted=true}' \
