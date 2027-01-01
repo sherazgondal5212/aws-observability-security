@@ -1,0 +1,63 @@
+x-defaults: &defaults
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  app:
+    <<: *defaults
+    image: python:3.12-slim
+    command: python -u /app/app.py
+    user: "10001"
+    volumes: ["./app:/app:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+
+  prometheus:
+    <<: *defaults
+    image: prom/prometheus:v3.5.0
+    volumes: ["./prometheus:/etc/prometheus:ro", "promdata:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+
+  node-exporter:
+    <<: *defaults
+    image: prom/node-exporter:v1.9.1
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+    command: ["--path.rootfs=/host"]
+
+  loki:
+    <<: *defaults
+    image: grafana/loki:3.5.0
+    volumes: ["lokidata:/loki"]
+
+  alloy:
+    <<: *defaults
+    image: grafana/alloy:v1.10.0
+    command: run /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  grafana:
+    <<: *defaults
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set it in .env}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+
+  falco:
+    <<: *defaults
+    image: falcosecurity/falco:0.41.3
+    privileged: true
+    command: falco -U -o engine.kind=modern_ebpf -o json_output=true
+    volumes:
+      - /var/run/docker.sock:/host/var/run/docker.sock
+      - /proc:/host/proc:ro
+      - /etc:/host/etc:ro
+      - /sys/kernel/tracing:/sys/kernel/tracing:ro
+      - ./falco/custom_rules.yaml:/etc/falco/rules.d/custom_rules.yaml:ro
+
+volumes: { promdata: {}, lokidata: {} }

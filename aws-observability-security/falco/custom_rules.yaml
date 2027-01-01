@@ -1,0 +1,5 @@
+- rule: Package Manager Run in Container
+  desc: A package manager was started inside a running container
+  condition: spawned_process and container and proc.name in (apt, apt-get, apk, dnf, yum, pip)
+  output: "Package manager in container (container=%container.name user=%user.name command=%proc.cmdline)"
+  priority: WARNING
