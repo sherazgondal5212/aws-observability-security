@@ -4,7 +4,7 @@ Metrics, logs and threat detection for a containerised application on Amazon Lin
 
 **Status: deployed and tested on AWS (us-east-1, January 2027), then torn down.**
 
-![Grafana dashboard](grafana-dashboard.png)
+![Grafana dashboard](1798800886527_image.png)
 
 ## Tools
 AWS EC2, Docker Compose, Prometheus, Grafana, Loki, Grafana Alloy, Falco, CloudWatch
