@@ -50,7 +50,7 @@ services:
 
   falco:
     <<: *defaults
-    image: falcosecurity/falco:0.41.3
+    image: falcosecurity/falco:0.45.2
     privileged: true
     command: falco -U -o engine.kind=modern_ebpf -o json_output=true
     volumes:
